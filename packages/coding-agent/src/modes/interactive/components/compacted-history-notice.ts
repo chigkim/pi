@@ -1,4 +1,5 @@
 import { Box, Spacer } from "@earendil-works/pi-tui";
+import { isFlatScreenReaderMode, mergeScreenReaderLabelWithBody } from "../accessibility.ts";
 import { theme } from "../theme/theme.ts";
 import { ThemedText } from "./themed-text.ts";
 
@@ -8,11 +9,11 @@ import { ThemedText } from "./themed-text.ts";
  */
 export class CompactedHistoryNoticeComponent extends Box {
 	constructor(tokensBefore: number, outputPad = 1) {
-		super(outputPad, 1, (t) => theme.bg("customMessageBg", t));
+		const flat = isFlatScreenReaderMode();
+		super(flat ? 0 : outputPad, flat ? 0 : 1, (t) => theme.bg("customMessageBg", t));
 		const tokens = tokensBefore.toLocaleString();
-		this.addChild(
-			new ThemedText(() => theme.fg("customMessageLabel", "\x1b[1m[earlier messages compacted]\x1b[22m"), 0, 0),
-		);
+		const labelText = flat ? "Earlier messages compacted:" : "[earlier messages compacted]";
+		this.addChild(new ThemedText(() => theme.fg("customMessageLabel", `\x1b[1m${labelText}\x1b[22m`), 0, 0));
 		this.addChild(new Spacer(1));
 		this.addChild(
 			new ThemedText(
@@ -28,6 +29,10 @@ export class CompactedHistoryNoticeComponent extends Box {
 	}
 
 	setOutputPad(outputPad: number): void {
-		this.setPaddingX(outputPad);
+		this.setPaddingX(isFlatScreenReaderMode() ? 0 : outputPad);
+	}
+
+	override render(width: number): readonly string[] {
+		return mergeScreenReaderLabelWithBody(super.render(width), width);
 	}
 }
